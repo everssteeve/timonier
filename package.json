@@ -1,0 +1,15 @@
+{
+  "name": "timonier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Timonier — the Product Engineer's tool for the AIAD method: an OpenCode distribution wired to SDD Mode (aiad-sdd).",
+  "type": "module",
+  "bin": { "timonier": "bin/timonier.js" },
+  "files": ["bin/", "lib/", "templates/", "README.md", "LICENSE"],
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lint": "node --check bin/timonier.js && for f in lib/*.js templates/*.js; do node --check \"$f\" || exit 1; done"
+  },
+  "license": "MIT"
+}

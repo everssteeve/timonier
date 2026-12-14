@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timonier : tableau de bord</title>
+<style>
+  :root {
+    --paper: #f6f3ec; --sheet: #fbf9f4; --ink: #1b1d24; --muted: #5a5d68; --rule: #d9d3c4;
+    --seal: #a3301a; --seal-soft: #f6e3dc; --proof: #1d5a47; --proof-soft: #e0ede7; --wait: #7a5a12; --wait-soft: #f3e9cf;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--sheet); padding: .5rem 1rem; }
+  header { border-bottom: 1px solid var(--rule); padding: 1.25rem clamp(1rem, 4vw, 3rem); display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: baseline; }
+  header h1 { font: 600 1.5rem/1.2 var(--serif); margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: .9rem; }
+  header .etat { margin-left: auto; }
+  main { padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; max-width: 78rem; }
+  section, ol.file li, .cmd { min-width: 0; }
+  h2 { font: 600 1.25rem/1.3 var(--serif); margin: 0 0 .25rem; }
+  .sous { color: var(--muted); margin: 0 0 1rem; max-width: 65ch; font-size: .95rem; }
+  .vide { color: var(--muted); border: 1px dashed var(--rule); padding: 1rem 1.25rem; margin: 0; }
+  ol.file { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+  ol.file li { background: var(--sheet); border: 1px solid var(--rule); padding: 1rem 1.25rem; display: grid; gap: .5rem; }
+  ol.file h3 { margin: 0; font: 600 1rem/1.3 var(--sans); }
+  ol.file p { margin: 0; color: var(--muted); font-size: .92rem; max-width: 75ch; }
+  .cmd { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
+  .cmd code { flex: 1 1 12rem; min-width: 0; background: #171922; color: #f1ede3; font: .85rem/1.5 var(--mono); padding: .5rem .75rem; overflow-x: auto; white-space: nowrap; }
+  button { font: 600 .85rem var(--sans); background: var(--sheet); color: var(--ink); border: 1px solid var(--ink); padding: .5rem .9rem; cursor: pointer; }
+  button:hover { background: var(--ink); color: var(--sheet); }
+  .tag { display: inline-block; font: 600 .72rem/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: .3rem .5rem; border: 1px solid currentColor; }
+  .t-ok { color: var(--proof); background: var(--proof-soft); } .t-ko { color: var(--seal); background: var(--seal-soft); } .t-wait { color: var(--wait); background: var(--wait-soft); }
+  .mission { border-top: 2px solid var(--ink); padding: 1rem 0 0; display: grid; gap: .75rem; }
+  .mission + .mission { margin-top: 1.5rem; }
+  .mission h3 { margin: 0; font: 600 1.05rem/1.3 var(--sans); display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+  .mission dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem 1.5rem; margin: 0; }
+  .mission dt { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .mission dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .vagues { display: grid; gap: .4rem; }
+  .vague { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .9rem; }
+  .vague > span:first-child { width: 5rem; color: var(--muted); }
+  .lot { font: .82rem var(--mono); padding: .2rem .45rem; border: 1px solid var(--rule); background: var(--sheet); }
+  .lot.verifie { border-color: var(--proof); background: var(--proof-soft); color: var(--proof); }
+  .lot.en-cours, .lot.soumis { border-color: var(--wait); background: var(--wait-soft); color: var(--wait); }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  td.cible { font-family: var(--mono); font-size: .85rem; }
+  footer { padding: 0 clamp(1rem, 4vw, 3rem) 2rem; color: var(--muted); font-size: .85rem; max-width: 70ch; }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header>
+  <h1>Timonier</h1>
+  <p id="projet">Chargement du projet</p>
+  <p class="etat" id="etat" role="status" aria-live="polite"></p>
+</header>
+<main id="contenu">
+  <section aria-labelledby="t-decisions">
+    <h2 id="t-decisions">Décisions qui vous attendent</h2>
+    <p class="sous">Ces décisions appartiennent à une personne. Timonier ne les prend pas et l'agent non plus : copiez la commande et lancez-la dans votre terminal, hors de la session de l'agent.</p>
+    <div id="decisions"></div>
+  </section>
+  <section aria-labelledby="t-missions">
+    <h2 id="t-missions">Missions</h2>
+    <p class="sous">Avancement par vague, budget consommé et arrêts, tels que les rend <code>aiad-sdd mission status</code>.</p>
+    <div id="missions"></div>
+  </section>
+  <section aria-labelledby="t-gates">
+    <h2 id="t-gates">Gates</h2>
+    <p class="sous">Une Gate ouverte porte le nom de la personne qui l'a ouverte et l'empreinte de la SPEC. Elle tombe si la SPEC change.</p>
+    <div id="gates"></div>
+  </section>
+  <section aria-labelledby="t-journal">
+    <h2 id="t-journal">Journal de l'agent</h2>
+    <p class="sous">Écritures tentées par l'agent dans OpenCode et verdict du garde. Le contenu écrit n'est pas consigné.</p>
+    <div id="journal"></div>
+  </section>
+</main>
+<footer>Lecture seule. Cette page n'ouvre aucune Gate et n'approuve rien : elle affiche ce que le CLI <code>aiad-sdd</code> rend pour ce dépôt, et se met à jour toutes les cinq secondes.</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...enfants) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else n.setAttribute(k, v); }
+  for (const e of enfants) n.append(e instanceof Node ? e : document.createTextNode(String(e)));
+  return n;
+};
+const vide = (texte) => el('p', { class: 'vide' }, texte);
+const TAGS = { ouverte: 't-ok', active: 't-ok', terminee: 't-ok', autorise: 't-ok', absente: 't-wait', brouillon: 't-wait', suspendue: 't-wait', averti: 't-wait', invalidee: 't-ko', fermee: 't-ko', abandonnee: 't-ko', refuse: 't-ko' };
+const tag = (texte) => el('span', { class: `tag ${TAGS[texte] || 't-wait'}` }, texte || 'inconnu');
+const mesure = (c, unite) => (c ? `${c.valeur}${c.plafond != null ? ` / ${c.plafond}` : ''} ${unite}${c.pourcentage != null ? ` (${c.pourcentage} %)` : ''}` : 'non suivi');
+
+function afficher(s) {
+  $('projet').textContent = `${s.projet} · aiad-sdd ${s.aiad || 'introuvable'}`;
+  $('etat').textContent = s.lisible ? `À jour à ${new Date(s.genere).toLocaleTimeString('fr-FR')}` : 'Le CLI aiad-sdd ne répond pas : état illisible.';
+
+  const d = $('decisions'); d.replaceChildren();
+  if (!s.decisions.length) d.append(vide('Aucune décision en attente.'));
+  else {
+    const ol = el('ol', { class: 'file' });
+    for (const x of s.decisions) {
+      const code = el('code', { tabindex: '0' }, x.commande);
+      const bouton = el('button', { type: 'button' }, 'Copier');
+      bouton.addEventListener('click', async () => { try { await navigator.clipboard.writeText(x.commande); bouton.textContent = 'Copié'; } catch { bouton.textContent = 'Copie impossible'; } setTimeout(() => { bouton.textContent = 'Copier'; }, 1500); });
+      ol.append(el('li', {}, el('h3', {}, x.titre), el('p', {}, x.detail), el('div', { class: 'cmd' }, code, bouton)));
+    }
+    d.append(ol);
+  }
+
+  const m = $('missions'); m.replaceChildren();
+  if (!s.missions.length) m.append(vide('Aucune mission. Une mission se crée avec `npx aiad-sdd mission new`, à partir d\'un Intent.'));
+  for (const x of s.missions) {
+    const det = x.detail || {};
+    const bloc = el('article', { class: 'mission' }, el('h3', {}, `${x.id} · ${x.titre}`, tag(x.statut)));
+    const conso = det.consommation || {};
+    const dl = el('dl');
+    const paire = (t, v) => dl.append(el('div', {}, el('dt', {}, t), el('dd', {}, v)));
+    paire('Intent', x.intent || 'inconnu');
+    paire('Lots vérifiés', det.progression ? `${det.progression.verifies} / ${det.progression.total}` : 'inconnu');
+    paire('Tokens', mesure(conso.tokens, ''));
+    paire('Durée', mesure(conso.duree_h, 'h'));
+    paire('Coût', mesure(conso.cout_eur, '€'));
+    paire('Approbation', det.approbation?.valide ? `${det.approbation.par}` : 'en attente');
+    bloc.append(dl);
+    const vagues = el('div', { class: 'vagues' });
+    for (const v of det.progression?.vagues || []) {
+      const ligne = el('div', { class: 'vague' }, el('span', {}, `Vague ${v.numero}`));
+      for (const l of v.lots) ligne.append(el('span', { class: `lot ${l.etat}`, title: `${l.spec} : ${l.etat}` }, `${l.id} ${l.etat}`));
+      vagues.append(ligne);
+    }
+    bloc.append(vagues);
+    for (const a of det.anomalies || []) bloc.append(el('p', { class: 'sous' }, `Anomalie : ${a}`));
+    m.append(bloc);
+  }
+
+  const g = $('gates'); g.replaceChildren();
+  if (!s.gates.length) g.append(vide('Aucune SPEC dans ce projet.'));
+  else {
+    const t = el('table', {}, el('thead', {}, el('tr', {}, ...['SPEC', 'État', 'Ouverte par', 'Date', 'SQS'].map((h) => el('th', { scope: 'col' }, h)))));
+    const tb = el('tbody');
+    for (const x of s.gates) tb.append(el('tr', {}, el('td', { class: 'cible' }, x.spec), el('td', {}, tag(x.etat)), el('td', {}, x.ouvert_par || ''), el('td', {}, x.date ? new Date(x.date).toLocaleString('fr-FR') : ''), el('td', {}, x.sqs != null ? `${x.sqs}/5` : '')));
+    t.append(tb); g.append(el('div', { class: 'table' }, t));
+  }
+
+  const j = $('journal'); j.replaceChildren();
+  const ecritures = s.journal.filter((x) => x.type === 'ecriture');
+  if (!ecritures.length) j.append(vide('Aucune écriture consignée. Le journal se remplit quand l\'agent travaille dans OpenCode.'));
+  else {
+    const t = el('table', {}, el('thead', {}, el('tr', {}, ...['Heure', 'Outil', 'Fichier', 'Verdict', 'Motif'].map((h) => el('th', { scope: 'col' }, h)))));
+    const tb = el('tbody');
+    for (const x of ecritures) tb.append(el('tr', {}, el('td', {}, new Date(x.ts).toLocaleTimeString('fr-FR')), el('td', {}, x.outil), el('td', { class: 'cible' }, x.cible), el('td', {}, tag(x.verdict)), el('td', {}, x.motif || '')));
+    t.append(tb); j.append(el('div', { class: 'table' }, t));
+  }
+}
+
+async function charger() {
+  try {
+    const r = await fetch('api/etat', { cache: 'no-store' });
+    afficher(await r.json());
+  } catch {
+    $('etat').textContent = 'Serveur Timonier injoignable.';
+  }
+}
+charger();
+setInterval(charger, 5000);
+</script>
+</body>
+</html>

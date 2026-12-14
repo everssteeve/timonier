@@ -1,0 +1,4 @@
+node_modules/
+.timonier/
+.env
+*.tgz
