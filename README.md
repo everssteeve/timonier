@@ -2,7 +2,7 @@
 
 L'outil du Product Engineer pour la méthode [AIAD](https://www.aiad.ovh) : une distribution d'[OpenCode](https://opencode.ai) reliée à SDD Mode (`aiad-sdd`).
 
-**État : prototype local, version 0.1.0, non publié.** Le nom « Timonier » est un nom de travail : ni les marques ni les domaines n'ont été vérifiés.
+**État : prototype, version 0.2.0, non publié.** Le nom « Timonier » est un nom de travail : ni les marques ni les domaines n'ont été vérifiés.
 
 AIAD est la méthode, SDD Mode le framework qui trace l'intention, Timonier l'outil dans lequel on travaille avec l'agent. Timonier n'est pas un fork : il s'appuie sur les points d'extension d'OpenCode (agents, commandes, permissions, plugin, serveur MCP) et laisse toutes les règles au CLI `aiad-sdd`.
 
@@ -16,6 +16,7 @@ AIAD est la méthode, SDD Mode le framework qui trace l'intention, Timonier l'ou
 | `timonier status` | Le même état dans le terminal (`--json` disponible). |
 | `timonier models` | Routage des modèles par rôle : Product Engineer, relecteur, vérificateur. |
 | `timonier doctor` | Vérifie ce qui est réellement branché, en interrogeant OpenCode et `aiad-sdd`. |
+| `timonier equipe` | Serveur d'équipe auto-hébergé : registre des dépôts, dossiers de preuves, journal commun, séparation des tâches, exécutions hors poste. Voir [docs/EQUIPE.md](docs/EQUIPE.md). |
 
 ![Tableau de bord Timonier : décisions en attente, missions, Gates, journal](docs/board.png)
 
@@ -33,7 +34,7 @@ AIAD est la méthode, SDD Mode le framework qui trace l'intention, Timonier l'ou
 - Le garde vérifie qu'une Gate est ouverte, pas que le fichier écrit relève de la SPEC de cette Gate.
 - `opencode --pure` démarre sans plugin : une personne peut donc lancer OpenCode sans le garde. `timonier doctor` ne le détecte pas.
 - La détection d'une session d'agent repose sur une variable d'environnement.
-- Le journal n'est pas signé et reste local (`.timonier/` est ignoré par git).
+- Le journal du poste n'est pas signé (`.timonier/` est ignoré par git). Il peut être envoyé au serveur d'équipe, qui le chaîne.
 - Essais faits sur OpenCode 1.19.6 uniquement. La branche de développement d'OpenCode prépare un schéma de configuration v2 : le plugin et la configuration devront être portés.
 - Pas d'interface propre : le tableau de bord est une page locale, l'édition se fait dans OpenCode.
 
@@ -64,7 +65,7 @@ Les identifiants des fournisseurs de modèles sont gérés par OpenCode (`openco
 ## Développement
 
 ```sh
-npm test        # 36 tests, sans réseau (faux aiad-sdd et faux OpenCode)
+npm test        # 54 tests, sans réseau extérieur (faux aiad-sdd et faux OpenCode)
 npm run lint
 ```
 

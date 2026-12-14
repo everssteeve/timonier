@@ -17,7 +17,7 @@
 // Un seul export : OpenCode appelle chaque fonction exportée comme un plugin.
 
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 const OUTILS_ECRITURE = new Set(['edit', 'write', 'multiedit', 'patch', 'apply_patch']);
@@ -48,6 +48,38 @@ export const Timonier = async ({ directory, worktree }) => {
     } catch {
       // Le journal ne doit jamais faire échouer un outil.
     }
+    envoyer();
+  }
+
+  // Envoi du journal au serveur d'équipe, s'il est déclaré dans timonier.json :
+  //   "equipe": { "url": "https://…", "depot": "<id>", "jeton_env": "TIMONIER_EQUIPE_JETON" }
+  // Le jeton vient de l'environnement, jamais d'un fichier du dépôt. Un curseur
+  // retient ce qui est parti : une panne du serveur retarde l'envoi, sans rien perdre.
+  let envoiEnCours = false;
+  async function envoyer() {
+    const eq = config().equipe;
+    const jeton = eq && process.env[eq.jeton_env || 'TIMONIER_EQUIPE_JETON'];
+    if (!eq?.url || !eq.depot || !jeton || envoiEnCours) return;
+    envoiEnCours = true;
+    let reste = false;
+    try {
+      const curseur = join(racine, '.timonier', 'envoye');
+      const lignes = readFileSync(join(racine, '.timonier', 'journal.jsonl'), 'utf-8').split('\n').filter(Boolean);
+      const deja = existsSync(curseur) ? Number(readFileSync(curseur, 'utf-8')) || 0 : 0;
+      const lot = lignes.slice(deja, deja + 200);
+      if (lot.length === 0) return;
+      const evenements = lot.map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+      const r = await fetch(new URL('/api/journal', eq.url), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ depot: eq.depot, evenements }), signal: AbortSignal.timeout(5000) });
+      if (r.ok) {
+        writeFileSync(curseur, String(deja + lot.length));
+        reste = true; // des lignes ont pu s'ajouter pendant l'envoi
+      }
+    } catch {
+      // Serveur injoignable : on réessaiera au prochain événement.
+    } finally {
+      envoiEnCours = false;
+    }
+    if (reste) envoyer();
   }
 
   function relatif(chemin) {

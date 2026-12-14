@@ -2,3 +2,5 @@ node_modules/
 .timonier/
 .env
 *.tgz
+.timonier-equipe/
+equipe.json

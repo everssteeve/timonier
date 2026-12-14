@@ -14,6 +14,9 @@ export function fauxAiad(dossier, reponses = {}) {
     gates: { code: 0, verdict: 'PASS', gates: [], motifs: [] },
     missions: { code: 0, verdict: 'PASS', missions: [], motifs: [] },
     statuts: {},
+    statutsGate: {},
+    prochains: {},
+    controles: {},
     ...reponses,
   };
   const chemin = join(dossier, 'faux-aiad.mjs');
@@ -31,6 +34,9 @@ else if (a[0] === 'emit-rules') {
 }
 else if (a[0] === 'gate' && a[1] === 'list') { if (R.gates === null) dire('panne'); else dire(R.gates); }
 else if (a[0] === 'mission' && a[1] === 'list') dire(R.missions);
+else if (a[0] === 'gate' && a[1] === 'status') dire(R.statutsGate[a[2]] || { code: 2, verdict: 'JNSP', motifs: ['inconnue'] });
+else if (a[0] === 'mission' && a[1] === 'next') dire(R.prochains[a[2]] || { code: 2, verdict: 'JNSP', motifs: ['Mission introuvable.'], lots: [] });
+else if (a[0] === 'evidence' && a[1] === 'check') dire(R.controles[a[2]] || { code: 0, verdict: 'PASS', motifs: [] });
 else if (a[0] === 'mission' && a[1] === 'status') dire(R.statuts[a[2]] || { code: 2, verdict: 'JNSP', motifs: ['inconnue'] });
 else { dire('commande inconnue'); process.exit(1); }
 `);

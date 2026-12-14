@@ -37,6 +37,11 @@ async function main(argv) {
   if (['-v', '--version', 'version'].includes(commande)) { console.log(`timonier ${VERSION}`); return 0; }
   if (['-h', '--help', 'help'].includes(commande)) { console.log(AIDE); return 0; }
 
+  if (commande === 'equipe' || commande === 'team') {
+    const { equipe } = await import('../lib/equipe/cli.js');
+    return equipe(reste);
+  }
+
   if (commande === 'init') {
     const { initialiser } = await import('../lib/init.js');
     console.log('\n  Timonier init\n');
